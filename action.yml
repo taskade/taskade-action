@@ -1,0 +1,36 @@
+name: Taskade Task
+description: Create a task in a Taskade project from a workflow step, add a note to it, or complete a task.
+author: Taskade
+
+branding:
+  icon: check-square
+  color: purple
+
+inputs:
+  token:
+    description: Taskade personal access token. Create one at https://www.taskade.com/settings/api and store it as a secret.
+    required: true
+  project-id:
+    description: ID of the Taskade project. It is the last part of the project URL, https://www.taskade.com/d/<project-id>.
+    required: true
+  content:
+    description: Text of the new task, up to 2000 characters. Line breaks become spaces. Leave it empty to only complete a task.
+    required: false
+  note:
+    description: Note for the new task. Line breaks become spaces.
+    required: false
+  content-type:
+    description: Format of content and note, text/markdown or text/plain.
+    required: false
+    default: text/markdown
+  complete-task-id:
+    description: ID of a task in the same project to mark as complete.
+    required: false
+
+outputs:
+  task-id:
+    description: ID of the new task. Empty when the step created no task.
+
+runs:
+  using: node24
+  main: dist/index.js

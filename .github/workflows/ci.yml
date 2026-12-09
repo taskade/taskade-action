@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Check that dist matches the source
+        run: |
+          npm run build
+          git diff --exit-code -- dist
+
+  # Runs the bundled action with no task to create. It must fail with a clear error.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: run
+        uses: ./
+        continue-on-error: true
+        with:
+          token: not-a-real-token
+          project-id: not-a-real-project
+      - name: Expect a failure
+        run: test "${{ steps.run.outcome }}" = "failure"
