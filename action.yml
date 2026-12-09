@@ -1,5 +1,5 @@
-name: Taskade Task
-description: Create a task in a Taskade project from a workflow step, add a note to it, or complete a task.
+name: Taskade
+description: Create Taskade tasks from any GitHub Actions workflow, add a note, or complete a task. Taskade is the AI-native workspace.
 author: Taskade
 
 branding:
