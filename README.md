@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/social-preview.png" alt="Banner for taskade/taskade-action with the line Create Taskade tasks from any GitHub Actions workflow. A code card shows a workflow step that uses taskade/taskade-action@v1 with the content Review the new build. Chips name GitHub Actions and REST API." width="640">
+</p>
+
 # Taskade GitHub Action
 
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Taskade-7c3aed?logo=github)](https://github.com/marketplace/actions/taskade)
