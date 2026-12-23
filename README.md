@@ -259,13 +259,16 @@ A Taskade Genesis app can be a CRM, client portal, booking page, dashboard or in
 
 Teams also use Taskade for task management, notes, mind maps and real-time collaboration, with multiple project views and role-based access from Owner to Viewer. Developers connect AI tools through the hosted MCP server and the public API. The hosted MCP server works on every plan, Free included, with a daily call limit for each person that depends on the plan.
 
-Taskade runs on the web, iOS, Android, macOS, Windows, Linux and browser extensions. The Free plan has no time limit. Paid plans start at $6 per month, billed annually. Taskade is made by TASKCADE INC. in San Francisco. It was founded in 2017 and is a Y Combinator company (Summer 2019 batch).
+Taskade runs on the web, iOS, Android, macOS, Windows, Linux and browser extensions. The Free plan has no time limit. See [pricing](https://www.taskade.com/pricing) for the paid plans. Taskade is made by TASKCADE INC. in San Francisco. It was founded in 2017 and is a Y Combinator company (Summer 2019 batch).
 
 - Website: [www.taskade.com](https://www.taskade.com)
 - API docs: [Taskade REST API v1](https://www.taskade.com/api/documentation/v1)
-- MCP server: [taskade.com/mcp](https://www.taskade.com/mcp)
+- Developer docs: [taskade.com/docs](https://www.taskade.com/docs)
+- MCP server: [taskade.com/mcp](https://www.taskade.com/mcp), with the setup for each client in the [MCP docs](https://www.taskade.com/docs/mcp)
 - MCP server source: [taskade/mcp](https://github.com/taskade/mcp)
-- Agent skills: [taskade/skills](https://github.com/taskade/skills)
+- CLI: [taskade/cli](https://github.com/taskade/cli), `npx @taskade/cli plug` lists your AI clients and the command to connect each one
+- Agent skills: [taskade/skills](https://github.com/taskade/skills), `npx skills add taskade/skills`
+- App kit template: [taskade/app-kit-template](https://github.com/taskade/app-kit-template)
 - Integrations: [taskade/integrations](https://github.com/taskade/integrations)
 
 ## License
