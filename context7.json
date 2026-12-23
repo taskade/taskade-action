@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Taskade GitHub Action",
+  "description": "GitHub Action that creates a Taskade task, adds a note to it, or completes a task from any GitHub Actions workflow, through the Taskade REST API v1.",
+  "excludeFolders": ["src", "dist", "test", "assets", "node_modules", ".github"],
+  "excludeFiles": ["LICENSE"],
+  "rules": [
+    "Use taskade/taskade-action@v1 with the inputs token and project-id. Set content to create a task, complete-task-id to complete a task, or both.",
+    "Store the Taskade personal access token as a repository secret, for example TASKADE_TOKEN. Do not write it in the workflow file.",
+    "For text from an outside source, such as an issue title, set content-type to text/plain. Taskade then does not read the text as Markdown.",
+    "The action uses no GITHUB_TOKEN permission, so permissions: {} is enough. It works on every Taskade plan, Free included."
+  ]
+}
