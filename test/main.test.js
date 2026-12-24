@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { run, toOneLine } from '../src/main.js';
-import { retryDelayMs } from '../src/taskade.js';
+import { isRetryUseless, retryDelayMs } from '../src/taskade.js';
 
 const TOKEN = 'tskdp_test_token_value';
 
@@ -61,7 +62,7 @@ describe('run', () => {
     assert.deepEqual(core.state.secrets, [TOKEN]);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, 'POST');
-    assert.equal(calls[0].url, `${BASE}/projects/proj123/tasks/`);
+    assert.equal(calls[0].url, `${BASE}/projects/proj123/tasks`);
     assert.equal(calls[0].headers.Authorization, `Bearer ${TOKEN}`);
     assert.equal(calls[0].headers['Content-Type'], 'application/json');
     assert.deepEqual(calls[0].json, {
@@ -124,7 +125,7 @@ describe('run', () => {
     assert.equal(core.state.outputs['task-id'], 'task-new');
     assert.deepEqual(
       calls.map((call) => `${call.method} ${call.url}`),
-      [`POST ${BASE}/projects/proj123/tasks/`, `POST ${BASE}/projects/proj123/tasks/task-old/complete`],
+      [`POST ${BASE}/projects/proj123/tasks`, `POST ${BASE}/projects/proj123/tasks/task-old/complete`],
     );
   });
 
@@ -198,8 +199,41 @@ describe('run', () => {
 
     await run(core, { fetchImpl });
 
-    assert.equal(core.state.failed, 'Taskade API POST /projects/proj123/tasks/ failed with HTTP 401: Unauthorized');
+    assert.equal(core.state.failed, 'Taskade API POST /projects/proj123/tasks failed with HTTP 401: Unauthorized');
     assert.ok(!core.state.failed.includes(TOKEN));
+  });
+
+  it('refuses a token with a line break and does not print it', async () => {
+    const core = fakeCore({ token: `${TOKEN}\nsecond-line`, 'project-id': 'proj123', content: 'x' });
+    const { fetchImpl, calls } = fakeFetch([]);
+
+    await run(core, { fetchImpl });
+
+    assert.match(core.state.failed, /^"token" has a line break/);
+    assert.ok(!core.state.failed.includes(TOKEN));
+    assert.equal(calls.length, 0);
+  });
+
+  it('masks the token when the error of fetch holds it', async () => {
+    // A null character makes the header invalid. The real fetch then throws
+    // before it opens a connection, and its message holds the header value.
+    const token = `${TOKEN}\0x`;
+    const core = fakeCore({ token, 'project-id': 'proj123', content: 'x' });
+
+    await run(core, { baseUrl: 'http://127.0.0.1:1' });
+
+    assert.match(core.state.failed, /Bearer \*\*\*/);
+    assert.ok(!core.state.failed.includes(TOKEN));
+  });
+
+  it('sends the version of package.json in the User-Agent header', async () => {
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const core = fakeCore({ token: TOKEN, 'project-id': 'proj123', content: 'x' });
+    const { fetchImpl, calls } = fakeFetch([{ body: { ok: true, item: [{ id: 'task-1' }] } }]);
+
+    await run(core, { fetchImpl });
+
+    assert.equal(calls[0].headers['User-Agent'], `taskade-action/${version}`);
   });
 
   it('fails when a 200 response has no task id', async () => {
@@ -251,6 +285,20 @@ describe('run', () => {
     assert.match(core.state.failed, /HTTP 429: Too Many Requests/);
   });
 
+  it('does not wait when Retry-After is longer than all retries', async () => {
+    const core = fakeCore({ token: TOKEN, 'project-id': 'proj123', content: 'x' });
+    const waits = [];
+    const { fetchImpl, calls } = fakeFetch([
+      { status: 429, headers: { 'Retry-After': '7200' }, body: { ok: false, message: 'You reached the daily limit' } },
+    ]);
+
+    await run(core, { fetchImpl, sleep: async (ms) => waits.push(ms) });
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(waits, []);
+    assert.match(core.state.failed, /HTTP 429: You reached the daily limit/);
+  });
+
   it('does not retry a server error, so a task is never created twice', async () => {
     const core = fakeCore({ token: TOKEN, 'project-id': 'proj123', content: 'x' });
     const { fetchImpl, calls } = fakeFetch([{ status: 502, body: { ok: false, message: 'Bad Gateway' } }]);
@@ -279,5 +327,18 @@ describe('retryDelayMs', () => {
     assert.equal(retryDelayMs(null, 0), 2000);
     assert.equal(retryDelayMs(null, 1), 4000);
     assert.equal(retryDelayMs('soon', 2), 8000);
+  });
+});
+
+describe('isRetryUseless', () => {
+  it('compares Retry-After with the 60 s of each retry that is left', () => {
+    assert.equal(isRetryUseless('180', 3), false);
+    assert.equal(isRetryUseless('181', 3), true);
+    assert.equal(isRetryUseless('61', 1), true);
+  });
+
+  it('allows a retry without a number in Retry-After', () => {
+    assert.equal(isRetryUseless(null, 3), false);
+    assert.equal(isRetryUseless('soon', 3), false);
   });
 });

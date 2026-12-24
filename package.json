@@ -1,6 +1,6 @@
 {
   "name": "taskade-action",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Create a Taskade task, add a note, or complete a task from a GitHub Actions workflow.",
   "private": true,
   "type": "module",

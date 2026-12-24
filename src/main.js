@@ -8,8 +8,9 @@ export function toOneLine(text) {
 
 // `core` is @actions/core. Tests pass a fake with the same functions.
 export async function run(core, { fetchImpl, sleep, baseUrl } = {}) {
+  let token = '';
   try {
-    const token = core.getInput('token', { required: true });
+    token = core.getInput('token', { required: true });
     core.setSecret(token);
     const projectId = core.getInput('project-id', { required: true });
     const content = toOneLine(core.getInput('content'));
@@ -17,6 +18,9 @@ export async function run(core, { fetchImpl, sleep, baseUrl } = {}) {
     const contentType = core.getInput('content-type') || 'text/markdown';
     const completeTaskId = core.getInput('complete-task-id');
 
+    if (/[\r\n]/.test(token)) {
+      throw new Error('"token" has a line break. Store only the token in the secret.');
+    }
     if (!CONTENT_TYPES.includes(contentType)) {
       throw new Error(`content-type must be one of: ${CONTENT_TYPES.join(', ')}.`);
     }
@@ -48,6 +52,8 @@ export async function run(core, { fetchImpl, sleep, baseUrl } = {}) {
       core.info(`Completed task ${completeTaskId} in project ${projectId}.`);
     }
   } catch (error) {
-    core.setFailed(error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    // fetch puts an invalid header value in its error, and that value holds the token.
+    core.setFailed(token === '' ? message : message.replaceAll(token, '***'));
   }
 }
