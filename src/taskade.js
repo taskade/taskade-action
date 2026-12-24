@@ -1,11 +1,13 @@
 // Small client for the Taskade REST API v1.
+// Docs: https://www.taskade.com/docs/rest
 // Spec: https://www.taskade.com/api/documentation/v1/json
 
 export const DEFAULT_BASE_URL = 'https://www.taskade.com/api/v1';
 export const MAX_CONTENT_LENGTH = 2000;
 export const CONTENT_TYPES = ['text/markdown', 'text/plain'];
 
-const USER_AGENT = 'taskade-action/1.0.0';
+// A test compares this version with package.json.
+const USER_AGENT = 'taskade-action/1.1.1';
 const MAX_RETRY_WAIT_MS = 60_000;
 
 export class TaskadeApiError extends Error {
@@ -26,6 +28,12 @@ export function retryDelayMs(retryAfter, attempt) {
     return Math.min(seconds * 1000, MAX_RETRY_WAIT_MS);
   }
   return Math.min(2000 * 2 ** attempt, MAX_RETRY_WAIT_MS);
+}
+
+// True when the retries that are left end before the Retry-After time. Each of
+// them fails again, for example after the daily limit of a Free workspace.
+export function isRetryUseless(retryAfter, retriesLeft) {
+  return Number(retryAfter) * 1000 > retriesLeft * MAX_RETRY_WAIT_MS;
 }
 
 export function createClient({
@@ -51,8 +59,11 @@ export function createClient({
       // Only a 429 is retried. The server did not run the request, so a retry
       // cannot create a second task.
       if (response.status === 429 && attempt < maxRetries) {
-        await sleep(retryDelayMs(response.headers.get('retry-after'), attempt));
-        continue;
+        const retryAfter = response.headers.get('retry-after');
+        if (!isRetryUseless(retryAfter, maxRetries - attempt)) {
+          await sleep(retryDelayMs(retryAfter, attempt));
+          continue;
+        }
       }
 
       const text = await response.text();
@@ -80,7 +91,7 @@ export function createClient({
   return {
     // Adds one task at the end of the project. Returns the new task id.
     async createTask(projectId, content, contentType) {
-      const data = await request('POST', `/projects/${encodeURIComponent(projectId)}/tasks/`, {
+      const data = await request('POST', `/projects/${encodeURIComponent(projectId)}/tasks`, {
         tasks: [{ contentType, content, placement: 'beforeend' }],
       });
       const id = data.item?.[0]?.id;
